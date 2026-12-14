@@ -7,7 +7,7 @@
 | latest   | ✅        |
 | < latest | ❌        |
 
-Only the latest release of `fabiocicerchia-sbom-diff` receives security fixes.
+Only the latest release of `sbom-diff` receives security fixes.
 
 ## Reporting a vulnerability
 
