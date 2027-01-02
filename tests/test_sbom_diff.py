@@ -302,11 +302,12 @@ def test_policy_thresholds_are_opt_in() -> None:
         license_changed=1,
         downgrades=1,
     )
-    assert policy_failures({}, {}, totals, {}) == []
+    license_changes = {"b": ({"name": "b", "licenses": ["MIT"]}, {"name": "b", "licenses": ["AGPL-3.0"]})}
+    assert policy_failures({}, license_changes, totals, {}) == []
 
     fails = policy_failures(
         {},
-        {},
+        license_changes,
         totals,
         {
             "max_added": 4,
@@ -316,6 +317,37 @@ def test_policy_thresholds_are_opt_in() -> None:
         },
     )
     assert len(fails) == 4
+
+
+@pytest.mark.parametrize(
+    ("concluded", "declared", "expected"),
+    [("MIT", "ISC", ["MIT"]), ("NOASSERTION", "MIT", ["MIT"]), ("NONE", "NOASSERTION", []), (None, "MIT", ["MIT"])],
+)
+def test_spdx_licence_falls_back_to_the_declared_one(
+    tmp_path: Path, concluded: str | None, declared: str, expected: list[str]
+) -> None:
+    package = {"SPDXID": "SPDXRef-a", "name": "a", "versionInfo": "1.0", "licenseConcluded": concluded}
+    doc: Json = {"spdxVersion": "SPDX-2.3", "packages": [{**package, "licenseDeclared": declared}]}
+    (component,) = load_components(write(tmp_path, "s.json", doc)).values()
+    assert component["licenses"] == expected
+
+
+@pytest.mark.parametrize("gate", [["--fail-on", "license"], ["--fail-on-license-change"]])
+@pytest.mark.parametrize(("licences", "code"), [((None, "MIT"), 0), (("MIT", None), 1), (("MIT", "AGPL-3.0"), 1)])
+def test_license_gates_need_a_stated_licence_to_change(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], gate: list[str], licences: tuple[str | None, ...], code: int
+) -> None:
+    paths: list[str] = []
+    for i, licence in enumerate(licences):
+        stated = [{"license": {"id": licence}}] if licence else []
+        sbom = cyclonedx([{"name": "x", "version": "1.0", "purl": "pkg:npm/x", "licenses": stated}])
+        paths.append(write(tmp_path, f"{i}.json", sbom))
+
+    assert main([*paths, *gate]) == code
+    # Passing the gate does not hide it, nor get a denied licence through.
+    assert "License changes" in capsys.readouterr().out
+    if licences[1]:
+        assert main([*paths, "--deny-licenses", licences[1]]) == 1
 
 
 def test_deny_licenses_matches_added_and_newly_changed() -> None:

@@ -7,7 +7,18 @@ from sbom_diff_lib.types import Components, Json, Pairs
 from sbom_diff_lib.versions import semver_jump
 
 
-def _threshold_failures(totals: Counts, policy: Json) -> list[str]:
+def _relicensed(license_changes: Pairs) -> Pairs:
+    """The changes that start from a stated licence.
+
+    From none to one is the SBOM learning a licence, as when an npm lockfile entry
+    gains its "license" field on the next update. The package was not relicensed,
+    so no gate fails on it; the report still lists it, and the deny list still
+    checks the licence it turned out to have.
+    """
+    return {k: (o, n) for k, (o, n) in license_changes.items() if o["licenses"]}
+
+
+def _threshold_failures(totals: Counts, license_changes: Pairs, policy: Json) -> list[str]:
     """The count gates, in the order the report lists them."""
     fails: list[str] = []
     max_added = policy.get("max_added")
@@ -22,8 +33,9 @@ def _threshold_failures(totals: Counts, policy: Json) -> list[str]:
         fails.append(
             f"{totals.downgrades} component(s) downgraded — usually a lockfile conflict resolved the wrong way"
         )
-    if policy.get("fail_on_license_change") and totals.license_changed:
-        fails.append(f"{totals.license_changed} licence change(s)")
+    relicensed = _relicensed(license_changes)
+    if policy.get("fail_on_license_change") and relicensed:
+        fails.append(f"{len(relicensed)} licence change(s)")
     return fails
 
 
@@ -46,7 +58,7 @@ def policy_failures(added: Components, license_changes: Pairs, totals: Counts, p
     Every threshold is opt-in: a dependency review that fails by default is a
     dependency review that gets disabled by default.
     """
-    fails = _threshold_failures(totals, policy)
+    fails = _threshold_failures(totals, license_changes, policy)
     # A policy with no deny list denies nothing; the helper takes the list
     # itself rather than the absence of one.
     hits = _denied_license_hits(added, license_changes, policy.get("deny_licenses") or [])
@@ -69,5 +81,5 @@ _FAIL_ON: dict[str, Callable[[Components, Components, Pairs, Pairs], bool]] = {
     "major": lambda _a, _r, changed, _lic: any(
         semver_jump(o["version"], n["version"]) == "major" for o, n in changed.values()
     ),
-    "license": lambda _a, _r, _c, license_changes: bool(license_changes),
+    "license": lambda _a, _r, _c, license_changes: bool(_relicensed(license_changes)),
 }
