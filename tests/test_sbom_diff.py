@@ -302,11 +302,12 @@ def test_policy_thresholds_are_opt_in() -> None:
         license_changed=1,
         downgrades=1,
     )
-    assert policy_failures({}, {}, totals, {}) == []
+    license_changes = {"b": ({"name": "b", "licenses": ["MIT"]}, {"name": "b", "licenses": ["AGPL-3.0"]})}
+    assert policy_failures({}, license_changes, totals, {}) == []
 
     fails = policy_failures(
         {},
-        {},
+        license_changes,
         totals,
         {
             "max_added": 4,
@@ -316,6 +317,26 @@ def test_policy_thresholds_are_opt_in() -> None:
         },
     )
     assert len(fails) == 4
+
+
+@pytest.mark.parametrize("gate", [["--fail-on", "license"], ["--fail-on-license-change"]])
+@pytest.mark.parametrize(
+    ("before", "after", "code"),
+    [([], ["MIT"], 0), (["MIT"], [], 1), (["MIT"], ["AGPL-3.0"], 1)],
+)
+def test_license_gates_need_a_stated_licence_to_change(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], gate: list[str], before: list[str], after: list[str], code: int
+) -> None:
+    def sbom(name: str, licenses: list[str]) -> str:
+        stated = [{"license": {"id": lic}} for lic in licenses]
+        return write(tmp_path, name, cyclonedx([{"name": "x", "version": "1.0", "purl": "pkg:npm/x", "licenses": stated}]))
+
+    old, new = sbom("o.json", before), sbom("n.json", after)
+    assert main([old, new, *gate]) == code
+    # Passing the gate does not hide it, nor get a denied licence through.
+    assert "License changes" in capsys.readouterr().out
+    if after:
+        assert main([old, new, "--deny-licenses", after[0]]) == 1
 
 
 def test_deny_licenses_matches_added_and_newly_changed() -> None:

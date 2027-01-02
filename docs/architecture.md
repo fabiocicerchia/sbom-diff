@@ -97,6 +97,8 @@ signal means npm is never contacted; `--offline` means nothing is.
 `--fail-on {any,major,license}` and the threshold gates (`--max-added`,
 `--max-added-transitive`, `--fail-on-downgrade`, `--fail-on-license-change`,
 `--deny-licenses`) turn the diff into a CI gate by controlling the exit code.
+The two license gates need a stated licence to change: a component that had none
+and now states one is reported, not failed, and `--deny-licenses` still checks it.
 Only `0` and `1` are gate outcomes; an unusable input exits with its own
 sysexits code (65/66/74/77) so a broken SBOM is not read as a dependency
 problem. The full table is in

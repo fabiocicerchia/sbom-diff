@@ -63,7 +63,7 @@ inputs:
     required: false
     default: 'false'
   fail-on-license-change:
-    description: 'Fail when an existing component changes license.'
+    description: 'Fail when an existing component changes license. One that had none stated and now has one does not count.'
     required: false
     default: 'false'
   deny-licenses:
