@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.1](https://github.com/fabiocicerchia/sbom-diff/compare/v1.2.0...v1.2.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* do not fail the license gates when a licence is stated for the first time ([#193](https://github.com/fabiocicerchia/sbom-diff/issues/193)) ([ad95c26](https://github.com/fabiocicerchia/sbom-diff/commit/ad95c261f17f4035f16e667c15fdbb79ea500dff))
+
 ## [1.2.0](https://github.com/fabiocicerchia/sbom-diff/compare/v1.1.2...v1.2.0) (2026-11-14)
 
 
