@@ -136,14 +136,17 @@ def _spdx_root(doc: Json) -> tuple[str | None, str | None]:
 
 def _spdx_component(pkg: Json, direct_refs: set[str]) -> Component:
     """One SPDX package as the normalized component record."""
-    lic = pkg.get("licenseConcluded") or pkg.get("licenseDeclared")
+    # Scanners write NOASSERTION as the conclusion and the licence they read as
+    # declared, so the first field that names one wins, not the first one filled in.
+    stated = (pkg.get("licenseConcluded"), pkg.get("licenseDeclared"))
+    lic = next((value for value in stated if value and value not in SPDX_NO_LICENSE), None)
     purl = _spdx_purl(pkg)
     return {
         "name": pkg.get("name", MISSING_FIELD),
         "version": pkg.get("versionInfo", MISSING_FIELD),
         "type": DEFAULT_COMPONENT_TYPE,
         "ecosystem": ecosystem(purl),
-        "licenses": [lic] if lic and lic not in SPDX_NO_LICENSE else [],
+        "licenses": [lic] if lic else [],
         "purl": purl,
         "direct": pkg.get("SPDXID") in direct_refs,
     }

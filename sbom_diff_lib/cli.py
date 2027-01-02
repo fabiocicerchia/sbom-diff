@@ -60,7 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--fail-on-license-change",
         action="store_true",
-        help="exit 1 when an existing component changes license",
+        help="exit 1 when an existing component changes from one stated license",
     )
     p.add_argument(
         "--deny-licenses",
