@@ -337,7 +337,7 @@ def test_spdx_licence_falls_back_to_the_declared_one(
 def test_license_gates_need_a_stated_licence_to_change(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], gate: list[str], licences: tuple[str | None, ...], code: int
 ) -> None:
-    paths = []
+    paths: list[str] = []
     for i, licence in enumerate(licences):
         stated = [{"license": {"id": licence}}] if licence else []
         sbom = cyclonedx([{"name": "x", "version": "1.0", "purl": "pkg:npm/x", "licenses": stated}])
